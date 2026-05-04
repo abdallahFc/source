@@ -1,6 +1,5 @@
 apply plugin: 'com.android.library'
 apply plugin: 'com.kezong.fat-aar'
-apply plugin: 'kotlin-android'
 
 repositories {
     flatDir {
@@ -9,12 +8,12 @@ repositories {
 }
 
 android {
-    compileSdkVersion = 34
+    compileSdk = 34
 
     namespace "com.kezong.demo.lib"
 
     defaultConfig {
-        minSdkVersion 16
+        minSdkVersion 21
         targetSdkVersion 34
         versionCode 1
         versionName "1.0.0"
@@ -23,7 +22,7 @@ android {
     buildTypes {
         release {
             minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 
@@ -39,11 +38,10 @@ android {
         }
     }
 
-    packagingOptions {
-        exclude 'lib/x86/*.so'
-        exclude 'lib/x86_64/*.so'
-        exclude 'lib/armeabi/*.so'
-        exclude 'lib/arm64-v8a/*.so'
+    packaging {
+        resources {
+            excludes += ['lib/x86/*.so', 'lib/x86_64/*.so', 'lib/armeabi/*.so', 'lib/arm64-v8a/*.so']
+        }
     }
 
     compileOptions {
@@ -52,21 +50,6 @@ android {
     }
 }
 
-afterEvaluate {
-    // for app test, copy the final aar to application libs
-    android.libraryVariants.all { variant ->
-        File outputFile = variant.outputs.first().outputFile
-        tasks.named("assemble${variant.name.capitalize()}").configure {
-            doLast {
-                copy {
-                    from outputFile
-                    into "../app/libs"
-                    rename outputFile.name, "fat-aar-final.aar"
-                }
-            }
-        }
-    }
-}
 
 fataar {
     /**

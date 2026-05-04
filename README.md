@@ -8,10 +8,17 @@ The solution of merging aar works with [AGP][3] 8.0+ (tested up to 9.0)
 > [!CAUTION]
 > Plugin is in maintenance mode, consider official [Fused Library Plugin](https://developer.android.com/build/publish-library/fused-library)
 
+> [!NOTE]
+> **v2.0.0:** Plugin has been fully rewritten from Java/Groovy to **Kotlin**. Build script converted to `build.gradle.kts` with Kotlin DSL. Uses modern AGP `AndroidComponentsExtension` and `CommonExtension` DSL APIs. Legacy `LibraryVariant` code paths removed.
+
 ## Getting Started
 
 ### Step 1: Add classpath
 #### Add snippet below to your root build script file:
+
+<details>
+<summary>Groovy (build.gradle)</summary>
+
 ```groovy
 buildscript {
     repositories {
@@ -23,15 +30,43 @@ buildscript {
         }
     }
     dependencies {
-        classpath("com.github.aasitnikov:fat-aar-android:1.4.5")
+        classpath("com.github.aasitnikov:fat-aar-android:2.0.0")
     }
 }
 ```
+</details>
+
+<details open>
+<summary>Kotlin DSL (build.gradle.kts)</summary>
+
+```kotlin
+buildscript {
+    repositories {
+        maven {
+            url = uri("https://jitpack.io")
+            content {
+                includeGroup("com.github.aasitnikov")
+            }
+        }
+    }
+    dependencies {
+        classpath("com.github.aasitnikov:fat-aar-android:2.0.0")
+    }
+}
+```
+</details>
 
 ### Step 2: Add plugin
-Add snippet below to the `build.gradle` of your main android library:
+Add snippet below to the `build.gradle` / `build.gradle.kts` of your main android library:
 ```groovy
 apply plugin: 'com.kezong.fat-aar'
+```
+
+Or using the plugins DSL:
+```kotlin
+plugins {
+    id("com.kezong.fat-aar")
+}
 ```
 
 ### Step 3: Embed dependencies
@@ -94,6 +129,30 @@ embed('com.facebook.fresco:fresco:1.11.0') {
 
 **More usage see [example](./example).**
 
+## Example Structure
+
+```
+┌──────────────────────────────────────┐
+│           :app (com.example)         │
+│                                      │
+│         ┌─────────────────┐          │
+│         │   :aarLibrary   │  ← fat AAR output
+│         └────▲────────▲───┘          │
+│              │        │              │
+│       ┌──────┘        └──────┐       │
+│       │                      │       │
+│  ┌────┴──────┐      ┌───────┴────┐  │
+│  │:androidLib2│*     │:androidLib1│* │
+│  └───────────┘      └────────────┘  │
+│                                      │
+│  * embedded via `embed` dependency   │
+└──────────────────────────────────────┘
+```
+
+In this setup, `:aarLibrary` uses the fat-aar plugin to embed `:androidLib1` and `:androidLib2` into a single AAR. The app module only depends on the final fat AAR.
+
+**See full working code in [example-simple](./example-simple).**
+
 ## About AAR File
 
 AAR is a file format for android library.
@@ -117,26 +176,27 @@ See [anatomy of an aar file here][2].
 
 
 ## Gradle Version Support
-|     Version     | Android Gradle Plugin |  Gradle   |
-|:---------------:|:---------------------:|:---------:|
-|      1.4.5      |          9.0          |   9.3.0   |
-|      1.4.4      |         8.13          |   8.14    |
-|      1.4.2      |          8.7          |   8.12    |
-|      1.4.1      |          8.5          |    8.7    |
-|      1.4.0      |          8.3          |    8.6    |
-|      1.3.8      |        3.0.0+         |   4.9+    |
-|      1.3.6      |     3.0.0 - 4.2.0     |   4.9+    |
-|  1.3.4 - 1.3.5  |     3.0.0 - 4.1.0     |   4.9+    |
-|      1.3.+      |     3.0.0 - 4.1.0     | 4.9 - 6.8 |
-|     1.2.18+     |     3.0.0 - 4.1.0     | 4.9 - 6.8 |
-|     1.2.17      |     3.0.0 - 4.0.2     | 4.9 - 6.8 |
-| 1.2.15 - 1.2.16 |     3.0.0 - 4.0.2     | 4.1 - 6.8 |
-| 1.2.11 - 1.2.14 |     3.0.0 - 3.6.9     | 4.1 - 6.8 |
-|      1.2.8      |     3.0.0 - 3.5.9     | 4.1 - 6.8 |
-|      1.2.6      |     3.0.0 - 3.5.0     | 4.1 - 6.0 |
-|     1.1.10      |     3.0.0 - 3.4.1     | 4.1 - 6.0 |
-|      1.1.6      |     3.1.0 - 3.4.1     | 4.4 - 6.0 |
-|      1.0.1      |     3.1.0 - 3.2.1     | 4.4 - 6.0 |
+|     Version     | Android Gradle Plugin | Gradle | Language |
+|:---------------:|:---------------------:|:------:|:--------:|
+|      2.0.0      |       8.0 - 9.0       | 8.0+   | Kotlin   |
+|      1.4.5      |          9.0          | 9.3.0  | Groovy/Java |
+|      1.4.4      |         8.13          | 8.14   | Groovy/Java |
+|      1.4.2      |          8.7          | 8.12   | Groovy/Java |
+|      1.4.1      |          8.5          |  8.7   | Groovy/Java |
+|      1.4.0      |          8.3          |  8.6   | Groovy/Java |
+|      1.3.8      |        3.0.0+         |  4.9+  | Groovy/Java |
+|      1.3.6      |     3.0.0 - 4.2.0     |   4.9+  | Groovy/Java |
+|  1.3.4 - 1.3.5  |     3.0.0 - 4.1.0     |   4.9+  | Groovy/Java |
+|      1.3.+      |     3.0.0 - 4.1.0     | 4.9 - 6.8 | Groovy/Java |
+|     1.2.18+     |     3.0.0 - 4.1.0     | 4.9 - 6.8 | Groovy/Java |
+|     1.2.17      |     3.0.0 - 4.0.2     | 4.9 - 6.8 | Groovy/Java |
+| 1.2.15 - 1.2.16 |     3.0.0 - 4.0.2     | 4.1 - 6.8 | Groovy/Java |
+| 1.2.11 - 1.2.14 |     3.0.0 - 3.6.9     | 4.1 - 6.8 | Groovy/Java |
+|      1.2.8      |     3.0.0 - 3.5.9     | 4.1 - 6.8 | Groovy/Java |
+|      1.2.6      |     3.0.0 - 3.5.0     | 4.1 - 6.0 | Groovy/Java |
+|     1.1.10      |     3.0.0 - 3.4.1     | 4.1 - 6.0 | Groovy/Java |
+|      1.1.6      |     3.1.0 - 3.4.1     | 4.4 - 6.0 | Groovy/Java |
+|      1.0.1      |     3.1.0 - 3.2.1     | 4.4 - 6.0 | Groovy/Java |
 
 
 The following link which version of Gradle is required for each version of the Android Gradle plugin. For the best performance, you should use the latest possible version of both Gradle and the plugin.
@@ -144,6 +204,16 @@ The following link which version of Gradle is required for each version of the A
 [Plugin version and Required Gradle version](https://developer.android.com/build/releases/gradle-plugin)
 
 ## Version Log
+- [2.0.0]
+  - **Full rewrite from Java/Groovy to Kotlin**
+  - Build script converted from `build.gradle` to `build.gradle.kts` (Kotlin DSL)
+  - Plugin registration via `gradlePlugin {}` block (no more META-INF properties file)
+  - Removed all legacy `LibraryVariant` code paths — uses only `AndroidComponentsExtension` new variant API
+  - Uses `com.android.build.api.dsl.CommonExtension` instead of old `LibraryExtension`/`BaseExtension` for AGP 9.0 compatibility
+  - Replaced `project.buildDir` with `project.layout.buildDirectory` (Gradle 8+ compatible)
+  - Replaced Ant-based zip with pure Kotlin `ZipOutputStream`
+  - Added proper `@Internal` task property annotations for Gradle validation
+  - Supports AGP 8.0 through 9.0+ and Gradle 8.0+
 - [1.4.5](<https://github.com/aasitnikov/fat-aar-android/releases/tag/1.4.5>)
   - Add support for AGP 9.0 [#4](https://github.com/aasitnikov/fat-aar-android/pull/4). Thanks, [@erykrutkowski](https://github.com/erykrutkowski)!
 - [1.4.4](<https://github.com/aasitnikov/fat-aar-android/releases/tag/1.4.4>)
