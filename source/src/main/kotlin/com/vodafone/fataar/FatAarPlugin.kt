@@ -1,5 +1,6 @@
 ﻿package com.vodafone.fataar
 
+import com.android.build.api.dsl.LibraryExtension
 import com.android.build.api.variant.AndroidComponentsExtension
 import com.android.build.api.variant.Variant
 import org.gradle.api.Plugin
@@ -87,19 +88,8 @@ class FatAarPlugin @Inject constructor(
      * This eliminates the need for manually configuring sourceSets in build.gradle.
      */
     private fun addEmbeddedProjectResources() {
-        val android = project.extensions.getByName("android")
-        val sourceSets = android.javaClass.getMethod("getSourceSets").invoke(android) as Iterable<*>
-        var mainSourceSet: Any? = null
-        for (sourceSet in sourceSets) {
-            val ssName = sourceSet!!.javaClass.getMethod("getName").invoke(sourceSet) as String
-            if (ssName == "main") {
-                mainSourceSet = sourceSet
-                break
-            }
-        }
-        if (mainSourceSet == null) return
-
-        val res = mainSourceSet.javaClass.getMethod("getRes").invoke(mainSourceSet)
+        val android = project.extensions.getByName("android") as LibraryExtension
+        val mainSourceSet = android.sourceSets.findByName("main") ?: return
 
         embedConfigurations.forEach { configuration ->
             configuration.dependencies.forEach { dependency ->
@@ -108,7 +98,7 @@ class FatAarPlugin @Inject constructor(
                     val resDir = depProject.file("src/main/res")
                     if (resDir.exists()) {
                         FatUtils.logInfo("Auto-adding res dir from embedded project '${depProject.path}': $resDir")
-                        res.javaClass.getMethod("srcDir", Any::class.java).invoke(res, resDir)
+                        mainSourceSet.res.srcDir(resDir)
                     }
                 }
             }
@@ -143,27 +133,23 @@ class FatAarPlugin @Inject constructor(
         createConfiguration(embedConf)
         FatUtils.logInfo("Creating configuration embed")
 
-        val android = project.extensions.getByName("android")
-        val buildTypes = android.javaClass.getMethod("getBuildTypes").invoke(android) as org.gradle.api.NamedDomainObjectContainer<*>
-        buildTypes.configureEach {
-            val btName = this.javaClass.getMethod("getName").invoke(this) as String
-            val configName = btName + CONFIG_SUFFIX
+        val android = project.extensions.getByName("android") as LibraryExtension
+        android.buildTypes.configureEach {
+            val configName = name + CONFIG_SUFFIX
             val configuration = project.configurations.create(configName)
             createConfiguration(configuration)
             FatUtils.logInfo("Creating configuration $configName")
         }
 
-        val productFlavors = android.javaClass.getMethod("getProductFlavors").invoke(android) as org.gradle.api.NamedDomainObjectContainer<*>
-        productFlavors.configureEach {
-            val flavorName = this.javaClass.getMethod("getName").invoke(this) as String
+        android.productFlavors.configureEach {
+            val flavorName = name
             val configName = flavorName + CONFIG_SUFFIX
             val configuration = project.configurations.create(configName)
             createConfiguration(configuration)
             FatUtils.logInfo("Creating configuration $configName")
 
-            buildTypes.configureEach {
-                val btName = this.javaClass.getMethod("getName").invoke(this) as String
-                val variantName = flavorName + btName.replaceFirstChar { it.uppercase() }
+            android.buildTypes.configureEach {
+                val variantName = flavorName + name.replaceFirstChar { it.uppercase() }
                 val variantConfigName = variantName + CONFIG_SUFFIX
                 val variantConfiguration = project.configurations.create(variantConfigName)
                 createConfiguration(variantConfiguration)

@@ -1,5 +1,7 @@
 ﻿package com.vodafone.fataar
 
+import com.android.build.api.dsl.AndroidSourceSet
+import com.android.build.api.dsl.LibraryExtension
 import com.android.manifmerger.ManifestMerger2
 import org.gradle.api.Project
 import org.gradle.api.Task
@@ -361,18 +363,13 @@ class VariantProcessor(
     }
 
     /**
-     * Find the matching source set for this variant using reflection (cached per call)
+     * Find the matching source set for this variant.
+     * Uses the stable public DSL (AndroidSourceSet / CommonExtension), whose shape is identical
+     * across AGP 8.0-9.0, so no reflection is required.
      */
-    private fun findVariantSourceSet(): Any? {
-        val android = mProject.extensions.getByName("android")
-        val sourceSets = android.javaClass.getMethod("getSourceSets").invoke(android) as Iterable<*>
-        for (sourceSet in sourceSets) {
-            val ssName = sourceSet!!.javaClass.getMethod("getName").invoke(sourceSet) as String
-            if (ssName == mVariantInfo.name) {
-                return sourceSet
-            }
-        }
-        return null
+    private fun findVariantSourceSet(): AndroidSourceSet? {
+        val android = mProject.extensions.getByName("android") as LibraryExtension
+        return android.sourceSets.findByName(mVariantInfo.name)
     }
 
     /**
@@ -386,12 +383,10 @@ class VariantProcessor(
             dependsOn(mExplodeTasks)
             doFirst {
                 val sourceSet = findVariantSourceSet() ?: return@doFirst
-                val res = sourceSet.javaClass.getMethod("getRes").invoke(sourceSet)
-                val srcDirMethod = res.javaClass.getMethod("srcDir", Any::class.java)
                 for (archiveLibrary in mAndroidArchiveLibraries) {
                     if (archiveLibrary.resFolder.exists()) {
                         FatUtils.logInfo("Merge resource, Library res: ${archiveLibrary.resFolder}")
-                        srcDirMethod.invoke(res, archiveLibrary.resFolder)
+                        sourceSet.res.srcDir(archiveLibrary.resFolder)
                     }
                 }
             }
@@ -406,12 +401,10 @@ class VariantProcessor(
         assetsTask.dependsOn(mExplodeTasks)
         assetsTask.doFirst {
             val sourceSet = findVariantSourceSet() ?: return@doFirst
-            val assets = sourceSet.javaClass.getMethod("getAssets").invoke(sourceSet)
-            val srcDirMethod = assets.javaClass.getMethod("srcDir", Any::class.java)
             for (archiveLibrary in mAndroidArchiveLibraries) {
                 if (archiveLibrary.assetsFolder.exists()) {
                     FatUtils.logInfo("Merge assets, Library assets folder: ${archiveLibrary.assetsFolder}")
-                    srcDirMethod.invoke(assets, archiveLibrary.assetsFolder)
+                    sourceSet.assets.srcDir(archiveLibrary.assetsFolder)
                 }
             }
         }
@@ -429,11 +422,9 @@ class VariantProcessor(
             dependsOn(mExplodeTasks)
             doFirst {
                 val sourceSet = findVariantSourceSet() ?: return@doFirst
-                val jniLibs = sourceSet.javaClass.getMethod("getJniLibs").invoke(sourceSet)
-                val srcDirMethod = jniLibs.javaClass.getMethod("srcDir", Any::class.java)
                 for (archiveLibrary in mAndroidArchiveLibraries) {
                     if (archiveLibrary.jniFolder.exists()) {
-                        srcDirMethod.invoke(jniLibs, archiveLibrary.jniFolder)
+                        sourceSet.jniLibs.srcDir(archiveLibrary.jniFolder)
                     }
                 }
             }

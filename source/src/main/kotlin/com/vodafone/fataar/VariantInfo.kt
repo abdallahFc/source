@@ -1,5 +1,6 @@
 ﻿package com.vodafone.fataar
 
+import com.android.build.api.variant.LibraryVariant
 import com.android.build.api.variant.Variant
 
 data class VariantInfo(
@@ -11,13 +12,10 @@ data class VariantInfo(
     companion object {
         @JvmStatic
         fun fromNew(variant: Variant): VariantInfo {
-            val minifyEnabled = try {
-                // AGP 9.0+ uses property, older versions use method
-                val method = variant.javaClass.getMethod("isMinifyEnabled")
-                method.invoke(variant) as Boolean
-            } catch (_: Exception) {
-                false
-            }
+            // isMinifyEnabled is declared on CanMinifyCode (extended by LibraryVariant) with an
+            // identical `boolean isMinifyEnabled()` signature across AGP 8.0-9.0. fat-aar only
+            // applies to library modules, so the variant is always a LibraryVariant.
+            val minifyEnabled = (variant as? LibraryVariant)?.isMinifyEnabled ?: false
             return VariantInfo(
                 name = variant.name,
                 buildTypeName = variant.buildType,

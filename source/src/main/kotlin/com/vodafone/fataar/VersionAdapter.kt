@@ -5,20 +5,14 @@ import org.gradle.api.Task
 import org.gradle.api.UnknownTaskException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.tasks.TaskProvider
-import java.lang.reflect.Field
 
 object VersionAdapter {
 
+    // com.android.Version is provided by com.android.tools:common (present in all AGP 8.x-9.x).
+    // The field is runtime-assigned (no ConstantValue attribute), so a direct reference reports
+    // the consumer's actual AGP version rather than the compile-time one.
     val agpVersion: String by lazy {
-        try {
-            val aClass = Class.forName("com.android.Version")
-            val version: Field = aClass.getDeclaredField("ANDROID_GRADLE_PLUGIN_VERSION")
-            version.get(aClass) as String
-        } catch (_: Throwable) {
-            val aClass = Class.forName("com.android.builder.model.Version")
-            val version: Field = aClass.getDeclaredField("ANDROID_GRADLE_PLUGIN_VERSION")
-            version.get(aClass) as String
-        }
+        com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION
     }
 
     fun getClassPathDirFiles(project: Project, variantInfo: VariantInfo): ConfigurableFileCollection {
