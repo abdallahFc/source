@@ -7,11 +7,11 @@ plugins {
     signing
 }
 
-group = "com.github.aasitnikov"
-version = "2.0.0"
+group = "com.vodafone"
+version = "1.0.9"
 
 base {
-    archivesName.set("fat-aar-android")
+    archivesName.set("vodafone-fat-aar")
 }
 
 buildscript {
@@ -30,25 +30,61 @@ dependencies {
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
     implementation(gradleApi())
     implementation("org.javassist:javassist:3.30.2-GA")
-    compileOnly("com.android.tools.build:gradle:9.0.0")
-    implementation("com.android.tools:common:32.0.0")
+    compileOnly("com.android.tools.build:gradle:8.3.0")
+    implementation("com.android.tools:common:31.3.0")
     implementation("org.ow2.asm:asm-commons:9.9.1")
+}
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(17))
+    }
+}
+
+kotlin {
+    jvmToolchain(17)
 }
 
 gradlePlugin {
     plugins {
-        create("fatAar") {
-            id = "com.kezong.fat-aar"
-            implementationClass = "com.kezong.fataar.FatAarPlugin"
+        create("vodafoneFatAar") {
+            id = "com.vodafone.fat-aar"
+            implementationClass = "com.vodafone.fataar.FatAarPlugin"
         }
     }
 }
 
-// Override the auto-generated pluginMaven publication's artifactId
+// Configure the auto-generated pluginMaven publication
 afterEvaluate {
     publishing.publications.withType<MavenPublication>().configureEach {
         if (name == "pluginMaven") {
-            artifactId = "fat-aar-android"
+            artifactId = "vodafone-fat-aar"
+            artifact(tasks.named("sourcesJar"))
+            artifact(tasks.named("javadocJar"))
+
+            pom {
+                name.set("vodafone-fat-aar")
+                description.set("Vodafone Fat AAR - A gradle plugin that merges dependencies into the final aar file, works with AGP 8.x-9.x")
+                url.set("https://github.com/VodafoneEgypt/vodafone-fat-aar")
+                licenses {
+                    license {
+                        name.set("The MIT License")
+                        url.set("https://opensource.org/licenses/MIT")
+                    }
+                }
+                developers {
+                    developer {
+                        id.set("vodafone")
+                        name.set("Vodafone Egypt")
+                        email.set("tech@vodafone.com.eg")
+                    }
+                }
+                scm {
+                    connection.set("scm:git:github.com/VodafoneEgypt/vodafone-fat-aar.git")
+                    developerConnection.set("scm:git:ssh://github.com/VodafoneEgypt/vodafone-fat-aar.git")
+                    url.set("https://github.com/VodafoneEgypt/vodafone-fat-aar/tree/master")
+                }
+            }
         }
     }
 }
@@ -81,40 +117,14 @@ val publishArtifactId: String by project
 val publishVersion: String by project
 
 publishing {
-    publications {
-        create<MavenPublication>("release") {
-            groupId = publishGroupId
-            artifactId = publishArtifactId
-            version = publishVersion
-
-            from(components["java"])
-            artifact(tasks.named("sourcesJar"))
-            artifact(tasks.named("javadocJar"))
-
-            pom {
-                name.set(publishArtifactId)
-                description.set("A gradle plugin that merge dependencies into the final aar file works with AGP 8.0+")
-                url.set("https://github.com/kezong/fat-aar-android")
-                licenses {
-                    license {
-                        name.set("The MIT License")
-                        url.set("https://opensource.org/licenses/MIT")
-                    }
-                }
-                developers {
-                    developer {
-                        id.set("kezong")
-                        name.set("kezong")
-                        email.set("kezong1811@gmail.com")
-                    }
-                }
-                scm {
-                    connection.set("scm:git:github.com/kezong/fat-aar-android.git")
-                    developerConnection.set("scm:git:ssh://github.com/kezong/fat-aar-android.git")
-                    url.set("https://github.com/kezong/fat-aar-android/tree/master")
-                }
+    repositories {
+        maven {
+            name = "fataar"
+            url = uri("https://pkgs.dev.azure.com/VodafoneEgypt/_packaging/fat-aar/maven/v1")
+            credentials {
+                username = "VodafoneEgypt"
+                password = System.getenv("VF_LIBS_TOKEN") ?: ""
             }
         }
     }
 }
-
